@@ -508,6 +508,24 @@ const BLOCKS = build([
 	{ block: [f.subtext], parts: ["Subtext under it"] },
 ]);
 
+const LONG_ITEM = "An item that is long enough to wrap onto a second line";
+
+const LISTS = build([
+	{ block: [f.list()], parts: [LONG_ITEM] },
+	"\n",
+	{ block: [f.list(false, 1)], parts: [LONG_ITEM] },
+	"\n",
+	{ block: [f.list(true, 2)], parts: [LONG_ITEM] },
+]);
+
+export const Lists: Story = {
+	render: () => (
+		<div class="w-80">
+			<Frame value={LISTS} platform="desktop" />
+		</div>
+	),
+};
+
 const ConfirmedLinks = () => {
 	const [pending, setPending] = createSignal<{
 		url: string;
