@@ -670,7 +670,7 @@ const MAX_LIST_DEPTH = 10;
 
 type ListItem = { facet: ColibriRichTextFacet; children: Array<ListNode> };
 type ListNode = { ordered: boolean; items: Array<ListItem> };
-type ListLevel = { node: ListNode; lastItem?: ListItem };
+type ListLevel = { node: ListNode; depth: number };
 
 const renderList = (
 	items: Array<ColibriRichTextFacet>,
@@ -692,56 +692,31 @@ const renderList = (
 	const roots: Array<ListNode> = [];
 	const levels: Array<ListLevel> = [];
 
-	const attach = (node: ListNode): boolean => {
-		if (levels.length === 0) {
-			roots.push(node);
-
-			return true;
-		}
-
-		const host = levels[levels.length - 1].lastItem;
-
-		if (!host) return false;
-
-		host.children.push(node);
-
-		return true;
-	};
-
 	for (const [index, facet] of items.entries()) {
 		const feature = listFeatureOf(facet);
 		const ordered = !!feature && !!field(feature, "ordered");
 		const depth = Math.min(depths[index], MAX_LIST_DEPTH);
 
-		while (levels.length > depth + 1) levels.pop();
+		let level = levels.at(-1);
 
-		while (levels.length < depth + 1) {
+		while (
+			level &&
+			(level.depth > depth ||
+				(level.depth === depth && level.node.ordered !== ordered))
+		) {
+			levels.pop();
+			level = levels.at(-1);
+		}
+
+		if (level?.depth !== depth) {
 			const node: ListNode = { ordered, items: [] };
 
-			if (!attach(node)) break;
-
-			levels.push({ node });
+			(level?.node.items.at(-1)?.children ?? roots).push(node);
+			level = { node, depth };
+			levels.push(level);
 		}
 
-		let level = levels[levels.length - 1];
-
-		if (level.node.ordered !== ordered && level.node.items.length > 0) {
-			levels.pop();
-
-			const sibling: ListNode = { ordered, items: [] };
-
-			if (attach(sibling)) {
-				level = { node: sibling };
-				levels.push(level);
-			} else {
-				levels.push(level);
-			}
-		}
-
-		const item: ListItem = { facet, children: [] };
-
-		level.node.items.push(item);
-		level.lastItem = item;
+		level.node.items.push({ facet, children: [] });
 	}
 
 	const renderNode = (node: ListNode, depth: number): JSX.Element => {
@@ -752,16 +727,27 @@ const renderList = (
 			</li>
 		));
 
-		const spacing = depth === 0 ? "my-1 pl-1" : "my-0 pl-4";
+		const digits = node.ordered ? String(node.items.length).length : 1;
+
+		const style = {
+			"padding-inline-start": `calc(${depth === 0 ? "1.25em" : "1em"} + ${digits - 1}ch)`,
+		};
+
+		const spacing = depth === 0 ? "my-1" : "my-0";
 
 		return node.ordered ? (
-			<ol data-facet-type="list" class={`list-inside list-decimal ${spacing}`}>
+			<ol
+				data-facet-type="list"
+				class={`list-outside list-decimal ${spacing}`}
+				style={style}
+			>
 				{children}
 			</ol>
 		) : (
 			<ul
 				data-facet-type="list"
-				class={`list-inside ${BULLET_CLASS[depth % BULLET_CLASS.length]} ${spacing}`}
+				class={`list-outside ${BULLET_CLASS[depth % BULLET_CLASS.length]} ${spacing}`}
+				style={style}
 			>
 				{children}
 			</ul>
