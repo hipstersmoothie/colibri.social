@@ -752,16 +752,19 @@ const renderList = (
 			</li>
 		));
 
-		const spacing = depth === 0 ? "my-1 pl-1" : "my-0 pl-4";
+		const spacing = depth === 0 ? "my-1" : "my-0";
 
 		return node.ordered ? (
-			<ol data-facet-type="list" class={`list-inside list-decimal ${spacing}`}>
+			<ol
+				data-facet-type="list"
+				class={`list-outside list-decimal pl-7 ${spacing}`}
+			>
 				{children}
 			</ol>
 		) : (
 			<ul
 				data-facet-type="list"
-				class={`list-inside ${BULLET_CLASS[depth % BULLET_CLASS.length]} ${spacing}`}
+				class={`list-outside ${BULLET_CLASS[depth % BULLET_CLASS.length]} pl-6 ${spacing}`}
 			>
 				{children}
 			</ul>
